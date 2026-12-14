@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+:root {
+  --oms-purple: #35134F;
+  --oms-aubergine: #21102F;
+  --oms-cream: #F5EBDD;
+  --oms-gold: #C5A46D;
+  --oms-ivory: #FFFDF8;
+  --oms-ink: #211C24;
+  --oms-muted: #5C5363;
+  --oms-border-gold: rgba(197, 164, 109, 0.45);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-radius: 0px !important;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+    background-color: var(--oms-ivory);
+    color: var(--oms-ink);
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    background-color: var(--oms-ivory);
+    color: var(--oms-ink);
+    font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-serif-editorial {
+    font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+  }
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--oms-gold);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--oms-cream);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--oms-purple);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
