@@ -22,30 +22,6 @@ const FAMILY_DESCRIPTIONS: Record<string, string> = {
   Gourmand: "Roasted cacao nibs, smoked vanilla, and Venezuelan tonka.",
 };
 
-const REVIEWS = [
-  {
-    quote:
-      "Sovereign Oud Reserve holds its structure from morning meetings through late evening without ever turning loud. The 50 ml crystal flacon is architectural.",
-    author: "Raghavendra M.",
-    city: "Mumbai",
-    fragrance: "Sovereign Oud Reserve — 50 ml",
-  },
-  {
-    quote:
-      "Velvet Amber Elixir feels like warm resin over wool. Having 30 ml and 100 ml options let me experience it first before investing in the full reserve.",
-    author: "Ananya S.",
-    city: "New Delhi",
-    fragrance: "Velvet Amber Elixir — 100 ml",
-  },
-  {
-    quote:
-      "Azure Obsidian Mist is the rare aquatic that smells mineral and dry rather than sweet. Quiet confidence in a bottle.",
-    author: "Vikramaditya K.",
-    city: "Bengaluru",
-    fragrance: "Azure Obsidian Mist — 50 ml",
-  },
-];
-
 export default async function HomePage() {
   const [products, store] = await Promise.all([
     listProducts({ includeUnpublished: false }),
@@ -410,40 +386,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 9. CUSTOMER REVIEWS */}
-        <section className="border-t border-[#C5A46D]/40 bg-[#35134F] py-20 text-[#F5EBDD]">
-          <div className="mx-auto max-w-7xl px-4 sm:px-8">
-            <div className="border-b border-[#C5A46D]/35 pb-6">
-              <p className="text-[11px] uppercase tracking-[0.3em] text-[#C5A46D]">
-                09 / Patron Impressions
-              </p>
-              <h2 className="mt-2 font-serif-editorial text-4xl font-medium text-[#FFFDF8] sm:text-5xl">
-                Customer Reviews
-              </h2>
-            </div>
-
-            <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
-              {REVIEWS.map((r) => (
-                <blockquote
-                  key={r.author}
-                  className="flex flex-col justify-between border border-[#C5A46D]/40 bg-[#21102F] p-8"
-                >
-                  <p className="font-serif-editorial text-xl leading-relaxed text-[#FFFDF8]">
-                    &ldquo;{r.quote}&rdquo;
-                  </p>
-                  <footer className="mt-8 border-t border-[#C5A46D]/25 pt-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A46D]">
-                      {r.author} — {r.city}
-                    </p>
-                    <p className="mt-1 text-[11px] text-[#F5EBDD]/70">{r.fragrance}</p>
-                  </footer>
-                </blockquote>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 10. NEWSLETTER SUBSCRIPTION */}
+        {/* NEWSLETTER SUBSCRIPTION */}
         <NewsletterSection />
       </main>
 
