@@ -52,7 +52,33 @@ export default function AdminOrderDetailPage({
     }
   };
 
+  const handleQuickStage = async (stage: "placed" | "dispatched" | "delivered") => {
+    setMsg(null);
+    const payload =
+      stage === "placed"
+        ? { delivery_status: "Order Placed" as DeliveryStatus, order_status: "Processing" as OrderStatus }
+        : stage === "dispatched"
+          ? { delivery_status: "Shipped" as DeliveryStatus, order_status: "Shipped" as OrderStatus }
+          : { delivery_status: "Delivered" as DeliveryStatus, order_status: "Delivered" as OrderStatus };
+    const res = await fetch(`/api/admin/orders/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      setMsg("Order stage updated.");
+      await load();
+    }
+  };
+
   if (!order) return <p className="py-10 text-xs text-[#5C5363]">Loading order details...</p>;
+
+  const currentStage =
+    order.delivery_status === "Delivered"
+      ? "delivered"
+      : order.delivery_status === "Shipped" || order.delivery_status === "Out for Delivery"
+        ? "dispatched"
+        : "placed";
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -73,6 +99,48 @@ export default function AdminOrderDetailPage({
           <Link href="/admin/orders" className="border border-[#C5A46D] px-4 py-2 text-xs uppercase">
             Back to Orders
           </Link>
+        </div>
+      </div>
+
+      {/* One-Click Stage Selection */}
+      <div className="border border-[#C5A46D] bg-[#F5EBDD]/60 p-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#35134F]">
+          Quick Order Stage (One-Click)
+        </p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => handleQuickStage("placed")}
+            className={`border px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] ${
+              currentStage === "placed"
+                ? "border-[#35134F] bg-[#35134F] text-[#FFFDF8]"
+                : "border-[#C5A46D] bg-[#FFFDF8] text-[#21102F]"
+            }`}
+          >
+            Order Placed
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickStage("dispatched")}
+            className={`border px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] ${
+              currentStage === "dispatched"
+                ? "border-[#35134F] bg-[#35134F] text-[#FFFDF8]"
+                : "border-[#C5A46D] bg-[#FFFDF8] text-[#21102F]"
+            }`}
+          >
+            Dispatched
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickStage("delivered")}
+            className={`border px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] ${
+              currentStage === "delivered"
+                ? "border-[#35134F] bg-[#35134F] text-[#FFFDF8]"
+                : "border-[#C5A46D] bg-[#FFFDF8] text-[#21102F]"
+            }`}
+          >
+            Delivered
+          </button>
         </div>
       </div>
 
