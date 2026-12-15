@@ -122,6 +122,7 @@ export async function createDelhiveryShipment(params: {
   totalAmountInr: number;
   itemsSummary: string;
   quantity: number;
+  isCod?: boolean;
 }) {
   if (!isDelhiveryConfigured()) {
     throw new Error("DELHIVERY_NOT_CONFIGURED");
@@ -142,10 +143,10 @@ export async function createDelhiveryShipment(params: {
         country: "India",
         phone: params.customerPhone,
         order: params.orderNumber,
-        payment_mode: "Prepaid",
+        payment_mode: params.isCod ? "COD" : "Prepaid",
         return_pin: envConfig.delhiveryOriginPin ?? "",
         products_desc: params.itemsSummary,
-        cod_amount: "0",
+        cod_amount: params.isCod ? String(params.totalAmountInr) : "0",
         total_amount: String(params.totalAmountInr),
         quantity: String(params.quantity),
         weight: "350",

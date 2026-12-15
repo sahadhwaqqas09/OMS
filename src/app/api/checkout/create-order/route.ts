@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createPendingOrder, getCartByToken } from "@/lib/db";
+import { clearCart, createCodOrder, createPendingOrder, getCartByToken, writeAuditLog } from "@/lib/db";
 import { envConfig, isRazorpayConfigured } from "@/lib/env";
 import { createRazorpayOrder } from "@/lib/integrations/razorpay";
 import { readCartToken } from "@/lib/security/cart-cookie";
+import { createOrderAccessToken } from "@/lib/security/order-token";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 
 const checkoutSchema = z.object({
+  payment_method: z.enum(["razorpay", "cod"]).default("razorpay"),
   customer_name: z.string().trim().min(2, "Full name is required."),
   customer_mobile: z
     .string()
@@ -34,17 +36,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!isRazorpayConfigured()) {
-      return NextResponse.json(
-        {
-          error:
-            "Razorpay payment gateway is not configured yet. Real payment processing is disabled until RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are provided.",
-          code: "RAZORPAY_NOT_CONFIGURED",
-        },
-        { status: 503 }
-      );
-    }
-
     const token = await readCartToken();
     if (!token) {
       return NextResponse.json({ error: "Your shopping bag is empty." }, { status: 400 });
@@ -68,26 +59,70 @@ export async function POST(req: NextRequest) {
     }
 
     const parsed = checkoutSchema.parse(await req.json());
+    const { payment_method, ...customerFields } = parsed;
+
+    // Cash on Delivery (COD) flow
+    if (payment_method === "cod") {
+      const order = await createCodOrder({
+        ...customerFields,
+        cart,
+      });
+
+      await clearCart(token);
+
+      await writeAuditLog({
+        actor_type: "customer",
+        actor_email: order.customer_email,
+        action: "COD_ORDER_CREATED",
+        resource_type: "order",
+        resource_id: order.order_number,
+        details: { total_inr: order.total_amount_inr },
+        ip_address: ip,
+      });
+
+      const accessToken = createOrderAccessToken(order.order_number);
+
+      return NextResponse.json({
+        paymentMethod: "cod",
+        orderNumber: order.order_number,
+        orderId: order.id,
+        accessToken,
+      });
+    }
+
+    // Razorpay Prepaid flow
+    if (!isRazorpayConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Razorpay payment gateway is not configured yet. Please select Cash on Delivery (COD) or configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+          code: "RAZORPAY_NOT_CONFIGURED",
+        },
+        { status: 503 }
+      );
+    }
+
     const receiptRef = `OMS-${Date.now()}`;
 
     const rpOrder = await createRazorpayOrder({
       amountInr: cart.total_amount_inr,
       receipt: receiptRef,
       notes: {
-        customer_email: parsed.customer_email,
-        customer_mobile: parsed.customer_mobile,
+        customer_email: customerFields.customer_email,
+        customer_mobile: customerFields.customer_mobile,
       },
     });
 
     const order = await createPendingOrder(
       {
-        ...parsed,
+        ...customerFields,
         cart,
       },
       rpOrder.id
     );
 
     return NextResponse.json({
+      paymentMethod: "razorpay",
       orderNumber: order.order_number,
       orderId: order.id,
       razorpayOrderId: rpOrder.id,

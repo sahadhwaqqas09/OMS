@@ -16,12 +16,13 @@ const TIMELINE_STEPS = [
 ] as const;
 
 function getCompletedStepIndex(order: Order): number {
+  const isCod = order.payment?.gateway === "cod" || order.payment?.method === "cod";
   if (order.delivery_status === "Delivered") return 6;
   if (order.delivery_status === "Out for Delivery") return 5;
   if (order.delivery_status === "Shipped") return 4;
   if (order.delivery_status === "Packed") return 3;
   if (order.delivery_status === "Processing") return 2;
-  if (order.payment_status === "Paid") return 1;
+  if (order.payment_status === "Paid" || isCod) return 1;
   return 0;
 }
 
@@ -146,7 +147,12 @@ export default function TrackOrdersPage() {
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <span className="border border-[#35134F] px-3 py-1.5 text-[11px] uppercase tracking-[0.18em] text-[#35134F]">
-                    Payment: {order.payment_status}
+                    Payment:{" "}
+                    {order.payment?.gateway === "cod" || order.payment?.method === "cod"
+                      ? order.payment_status === "Paid"
+                        ? "Paid (COD)"
+                        : "Cash on Delivery"
+                      : order.payment_status}
                   </span>
                   <span className="border border-[#C5A46D] bg-[#F5EBDD] px-3 py-1.5 text-[11px] uppercase tracking-[0.18em] text-[#21102F]">
                     Delivery: {order.delivery_status}
@@ -174,6 +180,9 @@ export default function TrackOrdersPage() {
                   </p>
                   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-7">
                     {TIMELINE_STEPS.map((step, idx) => {
+                      const isCod =
+                        order.payment?.gateway === "cod" || order.payment?.method === "cod";
+                      const label = idx === 1 && isCod ? "COD Confirmed" : step;
                       const reached = idx <= completedIndex;
                       return (
                         <div
@@ -187,7 +196,7 @@ export default function TrackOrdersPage() {
                           <p className="text-[10px] font-semibold uppercase tracking-wider">
                             0{idx + 1}
                           </p>
-                          <p className="mt-1 text-[11px] leading-tight">{step}</p>
+                          <p className="mt-1 text-[11px] leading-tight">{label}</p>
                         </div>
                       );
                     })}

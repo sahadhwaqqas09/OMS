@@ -18,11 +18,18 @@ export function generateOrderReceiptPdfBuffer(order: Order, store: StoreSettings
   doc.setTextColor(197, 164, 109);
   doc.text("OFFICIAL PAYMENT RECEIPT & TAX INVOICE SUMMARY", 18, 24);
 
+  const isCod = order.payment?.gateway === "cod" || order.payment?.method === "cod";
+
   // Right side order badge
   doc.setTextColor(255, 253, 248);
   doc.setFontSize(10);
   doc.text(`ORDER: ${order.order_number}`, 192, 16, { align: "right" });
-  doc.text(`STATUS: ${order.payment_status.toUpperCase()}`, 192, 23, { align: "right" });
+  doc.text(
+    `STATUS: ${isCod && order.payment_status !== "Paid" ? "CASH ON DELIVERY" : order.payment_status.toUpperCase()}`,
+    192,
+    23,
+    { align: "right" }
+  );
 
   // Customer & Order Meta
   let y = 46;
@@ -40,11 +47,19 @@ export function generateOrderReceiptPdfBuffer(order: Order, store: StoreSettings
 
   y += 5;
   doc.text(`${order.shipping_house}, ${order.shipping_street}`, 18, y);
-  doc.text(`Payment ID: ${order.payment?.razorpay_payment_id ?? "Pending"}`, 120, y);
+  doc.text(
+    `Payment ID: ${isCod ? "Cash on Delivery" : order.payment?.razorpay_payment_id ?? "Pending"}`,
+    120,
+    y
+  );
 
   y += 5;
   doc.text(`${order.shipping_area}, ${order.shipping_city}`, 18, y);
-  doc.text(`Method: ${order.payment?.method ?? "Razorpay"}`, 120, y);
+  doc.text(
+    `Method: ${isCod ? "Cash on Delivery (COD)" : order.payment?.method ?? "Razorpay"}`,
+    120,
+    y
+  );
 
   y += 5;
   doc.text(`${order.shipping_state} - ${order.shipping_pin_code}`, 18, y);

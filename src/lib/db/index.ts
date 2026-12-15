@@ -1448,6 +1448,231 @@ export async function createPendingOrder(
   return (await getOrderByNumber(orderNumber))!;
 }
 
+export async function createCodOrder(input: CreateOrderInput): Promise<Order> {
+  const orderNumber = `OMS-${new Date().getFullYear()}-${String(crypto.randomInt(100000, 999999))}`;
+  const now = new Date().toISOString();
+
+  if (!isSupabaseConfigured()) {
+    const store = readDevStore();
+    let customer = store.customers.find(
+      (c) => c.email.toLowerCase() === input.customer_email.toLowerCase()
+    );
+    if (!customer) {
+      customer = {
+        id: crypto.randomUUID(),
+        full_name: input.customer_name,
+        email: input.customer_email,
+        mobile: input.customer_mobile,
+        whatsapp_number: input.customer_mobile,
+        created_at: now,
+        updated_at: now,
+      };
+      store.customers.push(customer);
+    }
+
+    const orderId = crypto.randomUUID();
+    store.orders.push({
+      id: orderId,
+      order_number: orderNumber,
+      customer_id: customer.id,
+      customer_name: input.customer_name,
+      customer_email: input.customer_email,
+      customer_mobile: input.customer_mobile,
+      shipping_house: input.shipping_house,
+      shipping_street: input.shipping_street,
+      shipping_area: input.shipping_area,
+      shipping_city: input.shipping_city,
+      shipping_state: input.shipping_state,
+      shipping_pin_code: input.shipping_pin_code,
+      shipping_landmark: input.shipping_landmark ?? null,
+      delivery_instructions: input.delivery_instructions ?? null,
+      subtotal_inr: input.cart.subtotal_inr,
+      delivery_fee_inr: input.cart.delivery_fee_inr,
+      discount_code: input.cart.discount_code,
+      discount_amount_inr: input.cart.discount_amount_inr,
+      total_amount_inr: input.cart.total_amount_inr,
+      payment_status: "Payment Pending",
+      delivery_status: "Order Placed",
+      order_status: "Processing",
+      receipt_preference: null,
+      receipt_delivery_status: "Pending",
+      internal_notes: "Cash on Delivery (COD)",
+      created_at: now,
+      updated_at: now,
+    });
+
+    for (const item of input.cart.items) {
+      store.orderItems.push({
+        id: crypto.randomUUID(),
+        order_id: orderId,
+        product_id: item.product_id,
+        volume_id: item.volume_id,
+        product_name: item.product_name,
+        product_brand: item.product_brand,
+        volume_label: item.volume_label,
+        volume_ml: item.volume_ml,
+        sku: item.sku,
+        quantity: item.quantity,
+        unit_price_inr: item.unit_price_inr,
+        line_total_inr: item.line_total_inr,
+      });
+
+      const vol = store.productVolumes.find((v) => v.id === item.volume_id);
+      if (vol) {
+        vol.stock_quantity = Math.max(0, vol.stock_quantity - item.quantity);
+        if (vol.stock_quantity === 0) vol.is_available = false;
+      }
+    }
+
+    store.payments.push({
+      id: crypto.randomUUID(),
+      order_id: orderId,
+      gateway: "cod",
+      razorpay_order_id: null,
+      razorpay_payment_id: null,
+      razorpay_signature: null,
+      amount_inr: input.cart.total_amount_inr,
+      currency: "INR",
+      method: "cod",
+      status: "created",
+      error_description: null,
+      verified_at: null,
+      created_at: now,
+    });
+
+    store.shipments.push({
+      id: crypto.randomUUID(),
+      order_id: orderId,
+      courier_partner: "DELHIVERY",
+      awb_number: null,
+      shipment_status: "Pending Creation",
+      courier_status: null,
+      estimated_delivery: null,
+      tracking_url: null,
+      tracking_events: [],
+      is_manual_fallback: false,
+      created_at: now,
+      updated_at: now,
+    });
+
+    writeDevStore(store);
+    return (await getOrderByNumber(orderNumber))!;
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data: customer } = await supabase
+    .from("customers")
+    .upsert(
+      {
+        full_name: input.customer_name,
+        email: input.customer_email,
+        mobile: input.customer_mobile,
+        whatsapp_number: input.customer_mobile,
+      },
+      { onConflict: "email" }
+    )
+    .select("*")
+    .single();
+
+  if (customer) {
+    await supabase.from("customer_addresses").insert({
+      customer_id: customer.id,
+      house_number: input.shipping_house,
+      street_address: input.shipping_street,
+      area: input.shipping_area,
+      city: input.shipping_city,
+      state: input.shipping_state,
+      pin_code: input.shipping_pin_code,
+      landmark: input.shipping_landmark ?? null,
+      delivery_instructions: input.delivery_instructions ?? null,
+      is_default: true,
+    });
+  }
+
+  const { data: order, error: orderErr } = await supabase
+    .from("orders")
+    .insert({
+      order_number: orderNumber,
+      customer_id: customer?.id ?? null,
+      customer_name: input.customer_name,
+      customer_email: input.customer_email,
+      customer_mobile: input.customer_mobile,
+      shipping_house: input.shipping_house,
+      shipping_street: input.shipping_street,
+      shipping_area: input.shipping_area,
+      shipping_city: input.shipping_city,
+      shipping_state: input.shipping_state,
+      shipping_pin_code: input.shipping_pin_code,
+      shipping_landmark: input.shipping_landmark ?? null,
+      delivery_instructions: input.delivery_instructions ?? null,
+      subtotal_inr: input.cart.subtotal_inr,
+      delivery_fee_inr: input.cart.delivery_fee_inr,
+      discount_code: input.cart.discount_code,
+      discount_amount_inr: input.cart.discount_amount_inr,
+      total_amount_inr: input.cart.total_amount_inr,
+      payment_status: "Payment Pending",
+      delivery_status: "Order Placed",
+      order_status: "Processing",
+      internal_notes: "Cash on Delivery (COD)",
+    })
+    .select("*")
+    .single();
+  if (orderErr) throw new Error(orderErr.message);
+
+  await supabase.from("order_items").insert(
+    input.cart.items.map((item) => ({
+      order_id: order.id,
+      product_id: item.product_id,
+      volume_id: item.volume_id,
+      product_name: item.product_name,
+      product_brand: item.product_brand,
+      volume_label: item.volume_label,
+      volume_ml: item.volume_ml,
+      sku: item.sku,
+      quantity: item.quantity,
+      unit_price_inr: item.unit_price_inr,
+      line_total_inr: item.line_total_inr,
+    }))
+  );
+
+  // Decrement stock for confirmed COD order
+  for (const item of input.cart.items) {
+    const { data: vol } = await supabase
+      .from("product_volumes")
+      .select("stock_quantity")
+      .eq("id", item.volume_id)
+      .single();
+    if (vol) {
+      const nextStock = Math.max(0, vol.stock_quantity - item.quantity);
+      await supabase
+        .from("product_volumes")
+        .update({ stock_quantity: nextStock, is_available: nextStock > 0 })
+        .eq("id", item.volume_id);
+      await supabase
+        .from("inventory")
+        .update({ stock_quantity: nextStock })
+        .eq("volume_id", item.volume_id);
+    }
+  }
+
+  await supabase.from("payments").insert({
+    order_id: order.id,
+    gateway: "cod",
+    method: "cod",
+    amount_inr: input.cart.total_amount_inr,
+    currency: "INR",
+    status: "created",
+  });
+
+  await supabase.from("shipments").insert({
+    order_id: order.id,
+    courier_partner: "DELHIVERY",
+    shipment_status: "Pending Creation",
+  });
+
+  return (await getOrderByNumber(orderNumber))!;
+}
+
 export async function getOrderByNumber(orderNumber: string): Promise<Order | null> {
   const orders = await listOrders({ search: orderNumber });
   return orders.find((o) => o.order_number.toUpperCase() === orderNumber.toUpperCase()) ?? null;

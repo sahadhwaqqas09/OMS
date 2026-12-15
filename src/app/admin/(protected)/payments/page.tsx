@@ -59,12 +59,22 @@ export default function AdminPaymentsPage() {
                     ₹{Number(o.total_amount_inr).toLocaleString("en-IN")}
                   </td>
                   <td className="px-4 py-3 text-[#5C5363]">
-                    {o.payment?.razorpay_order_id ?? "—"}
+                    {o.payment?.gateway === "cod" || o.payment?.method === "cod"
+                      ? "Cash on Delivery"
+                      : o.payment?.razorpay_order_id ?? "—"}
                   </td>
                   <td className="px-4 py-3 text-[#5C5363]">
-                    {o.payment?.razorpay_payment_id ?? "—"}
+                    {o.payment?.gateway === "cod" || o.payment?.method === "cod"
+                      ? "COD"
+                      : o.payment?.razorpay_payment_id ?? "—"}
                   </td>
-                  <td className="px-4 py-3">{o.payment?.status ?? o.payment_status}</td>
+                  <td className="px-4 py-3">
+                    {o.payment?.gateway === "cod" || o.payment?.method === "cod"
+                      ? o.payment_status === "Paid"
+                        ? "COD Collected"
+                        : "COD Pending"
+                      : o.payment?.status ?? o.payment_status}
+                  </td>
                   <td className="px-4 py-3 text-[#5C5363]">
                     {o.payment?.verified_at
                       ? new Date(o.payment.verified_at).toLocaleString("en-IN")

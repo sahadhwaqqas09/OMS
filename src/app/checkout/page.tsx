@@ -23,6 +23,7 @@ export default function CheckoutPage() {
 
   const [razorpayConfigured, setRazorpayConfigured] = useState<boolean | null>(null);
   const [razorpayMode, setRazorpayMode] = useState<"test" | "live" | "unconfigured">("unconfigured");
+  const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "cod">("cod");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -54,6 +55,9 @@ export default function CheckoutPage() {
           if (d?.integrations?.razorpay) {
             setRazorpayConfigured(d.integrations.razorpay.configured);
             setRazorpayMode(d.integrations.razorpay.mode);
+            if (d.integrations.razorpay.configured) {
+              setPaymentMethod("razorpay");
+            }
           }
         }
       )
@@ -68,9 +72,9 @@ export default function CheckoutPage() {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!razorpayConfigured) {
+    if (paymentMethod === "razorpay" && !razorpayConfigured) {
       setErrorMsg(
-        "Razorpay API keys are not configured yet. Real payment processing is disabled until RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are provided."
+        "Razorpay API keys are not configured yet. Please select Cash on Delivery (COD) or configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET."
       );
       return;
     }
@@ -80,20 +84,40 @@ export default function CheckoutPage() {
       const res = await fetch("/api/checkout/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          payment_method: paymentMethod,
+          ...form,
+        }),
       });
 
       const data = (await res.json()) as {
         error?: string;
+        paymentMethod?: "cod" | "razorpay";
         orderNumber?: string;
+        accessToken?: string;
         razorpayOrderId?: string;
         amountPaise?: number;
         currency?: string;
         razorpayKeyId?: string;
       };
 
-      if (!res.ok || !data.razorpayOrderId || !data.razorpayKeyId) {
-        setErrorMsg(data.error || "Unable to initiate Razorpay checkout.");
+      if (!res.ok || !data.orderNumber) {
+        setErrorMsg(data.error || "Unable to complete checkout.");
+        setSubmitting(false);
+        return;
+      }
+
+      // Cash on Delivery (COD) completion
+      if (data.paymentMethod === "cod") {
+        await refreshCart();
+        router.push(
+          `/order-confirmation/${encodeURIComponent(data.orderNumber)}?token=${encodeURIComponent(data.accessToken!)}`
+        );
+        return;
+      }
+
+      if (!data.razorpayOrderId || !data.razorpayKeyId) {
+        setErrorMsg("Unable to initiate Razorpay checkout.");
         setSubmitting(false);
         return;
       }
@@ -105,7 +129,7 @@ export default function CheckoutPage() {
       }
 
       const rpOrderId = data.razorpayOrderId;
-      const orderNum = data.orderNumber!;
+      const orderNum = data.orderNumber;
 
       const rzp = new window.Razorpay({
         key: data.razorpayKeyId,
@@ -207,22 +231,10 @@ export default function CheckoutPage() {
           </h1>
         </div>
 
-        {razorpayConfigured === false && (
-          <div className="mt-8 border border-[#C5A46D] bg-[#F5EBDD] p-5 text-xs leading-relaxed text-[#21102F]">
-            <p className="font-semibold uppercase tracking-[0.2em] text-[#35134F]">
-              Razorpay Integration Pending Configuration
-            </p>
-            <p className="mt-1.5">
-              Payment processing is currently disabled because <code>RAZORPAY_KEY_ID</code> and{" "}
-              <code>RAZORPAY_KEY_SECRET</code> have not been configured in environment variables
-              yet. No simulated or fake orders will be marked paid.
-            </p>
-          </div>
-        )}
-
         {razorpayConfigured && razorpayMode === "test" && (
           <div className="mt-8 border border-[#C5A46D] bg-[#F5EBDD]/60 px-5 py-3 text-xs text-[#35134F]">
-            Razorpay Test Mode Active — UPI, Cards, and Net Banking verified server-side.
+            Razorpay Test Mode Active — UPI, Cards, and Net Banking verified server-side. Cash on
+            Delivery (COD) is also available.
           </div>
         )}
 
@@ -410,7 +422,7 @@ export default function CheckoutPage() {
               </section>
             </div>
 
-            {/* Right: Order Summary & Razorpay Trigger */}
+            {/* Right: Order Summary & Payment Method Selection */}
             <aside className="lg:col-span-5">
               <div className="border border-[#C5A46D] bg-[#F5EBDD]/55 p-6 sm:p-8">
                 <h2 className="border-b border-[#C5A46D]/40 pb-3 text-xs font-semibold uppercase tracking-[0.26em] text-[#35134F]">
@@ -462,14 +474,62 @@ export default function CheckoutPage() {
                   </div>
                 </dl>
 
-                <div className="mt-6 border border-[#C5A46D]/50 bg-[#FFFDF8] p-4 text-xs text-[#5C5363]">
-                  <p className="font-semibold uppercase tracking-[0.18em] text-[#21102F]">
-                    Razorpay Secure Payment Methods
+                {/* Payment Method Selector */}
+                <div className="mt-6 space-y-3 border-t border-[#C5A46D]/40 pt-5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#35134F]">
+                    03 / Select Payment Method
                   </p>
-                  <p className="mt-1">
-                    UPI, Credit Cards, Debit Cards, Net Banking, and Wallets. Verified server-side
-                    before order confirmation.
-                  </p>
+
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 border p-4 text-xs transition-colors ${
+                      paymentMethod === "cod"
+                        ? "border-[#35134F] bg-[#FFFDF8]"
+                        : "border-[#C5A46D]/60 bg-[#FFFDF8]/70"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment_method"
+                      checked={paymentMethod === "cod"}
+                      onChange={() => setPaymentMethod("cod")}
+                      className="mt-0.5 accent-[#35134F]"
+                    />
+                    <div>
+                      <p className="font-semibold uppercase tracking-[0.16em] text-[#21102F]">
+                        Cash on Delivery (COD)
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#5C5363]">
+                        Pay ₹{cart.total_amount_inr.toLocaleString("en-IN")} at delivery via cash or
+                        UPI to the Delhivery courier partner.
+                      </p>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 border p-4 text-xs transition-colors ${
+                      paymentMethod === "razorpay"
+                        ? "border-[#35134F] bg-[#FFFDF8]"
+                        : "border-[#C5A46D]/60 bg-[#FFFDF8]/70"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment_method"
+                      checked={paymentMethod === "razorpay"}
+                      onChange={() => setPaymentMethod("razorpay")}
+                      className="mt-0.5 accent-[#35134F]"
+                    />
+                    <div>
+                      <p className="font-semibold uppercase tracking-[0.16em] text-[#21102F]">
+                        Online Payment (Razorpay)
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#5C5363]">
+                        {razorpayConfigured
+                          ? "UPI, Credit Cards, Debit Cards, Net Banking, and Wallets."
+                          : "Razorpay keys not configured yet — choose Cash on Delivery or configure keys."}
+                      </p>
+                    </div>
+                  </label>
                 </div>
 
                 {errorMsg && (
@@ -480,14 +540,16 @@ export default function CheckoutPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting || !razorpayConfigured}
-                  className="mt-6 w-full border border-[#35134F] bg-[#35134F] py-4 text-xs font-semibold uppercase tracking-[0.24em] text-[#FFFDF8] transition-colors hover:bg-[#21102F] disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={submitting || (paymentMethod === "razorpay" && !razorpayConfigured)}
+                  className="mt-6 w-full border border-[#35134F] bg-[#35134F] py-4 text-xs font-semibold uppercase tracking-[0.22em] text-[#FFFDF8] transition-colors hover:bg-[#21102F] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitting
-                    ? "Processing Payment..."
-                    : razorpayConfigured
-                      ? `Pay ₹${cart.total_amount_inr.toLocaleString("en-IN")} with Razorpay`
-                      : "Payment Disabled (Configure Razorpay Keys)"}
+                    ? "Placing Order..."
+                    : paymentMethod === "cod"
+                      ? `Place COD Order — ₹${cart.total_amount_inr.toLocaleString("en-IN")}`
+                      : razorpayConfigured
+                        ? `Pay ₹${cart.total_amount_inr.toLocaleString("en-IN")} with Razorpay`
+                        : "Online Payment Disabled (Select COD Above)"}
                 </button>
               </div>
             </aside>

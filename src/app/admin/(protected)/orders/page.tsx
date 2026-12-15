@@ -157,7 +157,13 @@ export default function AdminOrdersPage() {
                     ₹{Number(o.total_amount_inr).toLocaleString("en-IN")}
                   </td>
                   <td className="px-3 py-3">
-                    <span className="font-medium">{o.payment_status}</span>
+                    <span className="font-medium">
+                      {o.payment?.gateway === "cod" || o.payment?.method === "cod"
+                        ? o.payment_status === "Paid"
+                          ? "Paid (COD)"
+                          : "COD (Pay on Delivery)"
+                        : o.payment_status}
+                    </span>
                     {o.payment?.razorpay_payment_id && (
                       <p className="text-[10px] text-[#5C5363]">{o.payment.razorpay_payment_id}</p>
                     )}

@@ -72,19 +72,23 @@ export default function OrderConfirmationPage({
           </div>
         ) : (
           <div className="space-y-10">
-            {/* Payment Successful Header */}
+            {/* Payment Successful / Order Confirmed Header */}
             <section className="border border-[#C5A46D] bg-[#35134F] p-8 text-[#F5EBDD] sm:p-10">
               <p className="text-[11px] uppercase tracking-[0.32em] text-[#C5A46D]">
                 ONE MAN SHOW PERFUMES
               </p>
               <h1 className="mt-2 font-serif-editorial text-4xl font-medium text-[#FFFDF8] sm:text-5xl">
-                {order.payment_status === "Paid"
-                  ? "Payment Successful"
-                  : `Order Status: ${order.payment_status}`}
+                {order.payment?.gateway === "cod" || order.payment?.method === "cod"
+                  ? "Order Confirmed (Cash on Delivery)"
+                  : order.payment_status === "Paid"
+                    ? "Payment Successful"
+                    : `Order Status: ${order.payment_status}`}
               </h1>
               <p className="mt-3 max-w-2xl text-sm text-[#F5EBDD]/85">
-                Thank you, {order.customer_name}. Your order has been verified and permanently
-                recorded.
+                Thank you, {order.customer_name}.{" "}
+                {order.payment?.gateway === "cod" || order.payment?.method === "cod"
+                  ? `Your Cash on Delivery order has been confirmed. Please keep ₹${Number(order.total_amount_inr).toLocaleString("en-IN")} ready upon delivery.`
+                  : "Your order has been verified and permanently recorded."}
               </p>
 
               <div className="mt-8 grid grid-cols-1 gap-4 border-t border-[#C5A46D]/35 pt-6 text-xs sm:grid-cols-4">
@@ -94,17 +98,25 @@ export default function OrderConfirmationPage({
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.22em] text-[#C5A46D]">
-                    Payment ID
+                    Payment Reference
                   </p>
                   <p className="mt-1 font-semibold text-[#FFFDF8] break-all">
-                    {order.payment?.razorpay_payment_id ?? "Pending"}
+                    {order.payment?.gateway === "cod" || order.payment?.method === "cod"
+                      ? "Cash on Delivery"
+                      : order.payment?.razorpay_payment_id ?? "Pending"}
                   </p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.22em] text-[#C5A46D]">
                     Payment Status
                   </p>
-                  <p className="mt-1 font-semibold text-[#FFFDF8]">{order.payment_status}</p>
+                  <p className="mt-1 font-semibold text-[#FFFDF8]">
+                    {order.payment?.gateway === "cod" || order.payment?.method === "cod"
+                      ? order.payment_status === "Paid"
+                        ? "Paid (COD Collected)"
+                        : "Cash on Delivery (Pay on Delivery)"
+                      : order.payment_status}
+                  </p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.22em] text-[#C5A46D]">

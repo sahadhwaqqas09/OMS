@@ -48,6 +48,8 @@ export async function POST(req: NextRequest) {
           .join(", ");
         const totalQty = (order.items ?? []).reduce((s, i) => s + i.quantity, 0);
 
+        const isCod = order.payment?.gateway === "cod" || order.payment?.method === "cod";
+
         const result = await createDelhiveryShipment({
           orderNumber: order.order_number,
           customerName: order.customer_name,
@@ -59,6 +61,7 @@ export async function POST(req: NextRequest) {
           totalAmountInr: order.total_amount_inr,
           itemsSummary,
           quantity: totalQty,
+          isCod,
         });
 
         await updateShipmentRecord(order.id, {
