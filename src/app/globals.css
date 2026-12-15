@@ -21,7 +21,7 @@
 
   html {
     scroll-behavior: smooth;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--oms-ivory);
     color: var(--oms-ink);
   }
@@ -29,7 +29,7 @@
   body {
     margin: 0;
     padding: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--oms-ivory);
     color: var(--oms-ink);
     font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

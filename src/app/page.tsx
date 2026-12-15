@@ -1,7 +1,6 @@
 import React from "react";
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
-import { HeroBottle3D } from "@/components/HeroBottle3D";
 import { Navbar } from "@/components/Navbar";
 import { NewsletterSection } from "@/components/NewsletterSection";
 import { ProductCard } from "@/components/ProductCard";
@@ -104,9 +103,15 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* Right Side: Interactive 3D Perfume Bottle */}
+            {/* Right Side: Signature Campaign Photography */}
             <div className="lg:col-span-6">
-              <HeroBottle3D />
+              <div className="border border-[#C5A46D] bg-[#F5EBDD]">
+                <img
+                  src="/images/royal-oud-signature.jpg"
+                  alt="ONE MAN SHOW PERFUMES Signature Flacon"
+                  className="h-[440px] w-full object-cover sm:h-[540px] lg:h-[600px]"
+                />
+              </div>
             </div>
           </div>
         </section>

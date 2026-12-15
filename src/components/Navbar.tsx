@@ -8,7 +8,7 @@ import { BrandLogo } from "./BrandLogo";
 import { useCart } from "./CartProvider";
 
 const MENU_ITEMS = [
-  { label: "Home", href: "/", subtitle: "The Maison & Signature 3D Experience" },
+  { label: "Home", href: "/", subtitle: "The Maison & Signature Collection" },
   { label: "Shop All", href: "/shop", subtitle: "Complete Extraits & Eaux de Parfum" },
   { label: "New Arrivals", href: "/shop?newArrival=true", subtitle: "Latest Limited Compositions" },
   { label: "Best Sellers", href: "/shop?bestSeller=true", subtitle: "Most Coveted Signatures" },
@@ -82,14 +82,14 @@ export function Navbar() {
             </div>
           </div>
 
-          {/* Right Controls: Search (Desktop + Mobile toggle), Shopping Bag, 3-Line Hamburger Menu */}
-          <div className="flex items-center gap-3 sm:gap-6">
+          {/* Right Controls: Search, Shopping Bag, 3-Line Hamburger Menu */}
+          <div className="flex items-center gap-2 sm:gap-5">
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
               aria-label="Search fragrances"
               aria-expanded={searchOpen}
-              className="hidden sm:inline-flex h-10 w-10 items-center justify-center border border-transparent text-[#21102F] transition-colors hover:border-[#C5A46D] hover:text-[#35134F]"
+              className="inline-flex h-10 w-10 items-center justify-center border border-[#C5A46D]/40 sm:border-transparent text-[#21102F] transition-colors hover:border-[#C5A46D] hover:text-[#35134F]"
             >
               <Search className="h-4.5 w-4.5" strokeWidth={1.5} />
             </button>
@@ -97,7 +97,7 @@ export function Navbar() {
             <Link
               href="/bag"
               aria-label={`Shopping Bag (${itemCount} items)`}
-              className="relative inline-flex h-10 items-center gap-2 border border-[#C5A46D]/50 px-3 sm:px-4 text-xs font-medium uppercase tracking-[0.18em] text-[#21102F] transition-colors hover:bg-[#35134F] hover:text-[#FFFDF8] hover:border-[#35134F]"
+              className="relative inline-flex h-10 items-center gap-2 border border-[#C5A46D]/50 px-2.5 sm:px-4 text-xs font-medium uppercase tracking-[0.18em] text-[#21102F] transition-colors hover:bg-[#35134F] hover:text-[#FFFDF8] hover:border-[#35134F]"
             >
               <ShoppingBag className="h-4 w-4" strokeWidth={1.5} />
               <span className="hidden sm:inline">Bag</span>
@@ -112,14 +112,45 @@ export function Navbar() {
               aria-label="Open navigation menu"
               aria-expanded={menuOpen}
               aria-controls="oms-navigation-drawer"
-              className="inline-flex h-10 w-11 flex-col items-center justify-center gap-1.5 border border-[#21102F] bg-[#FFFDF8] text-[#21102F] transition-colors hover:bg-[#35134F] hover:text-[#FFFDF8] hover:border-[#35134F] group"
+              className="inline-flex h-10 items-center gap-2 border border-[#21102F] bg-[#FFFDF8] px-3 text-[#21102F] transition-colors hover:bg-[#35134F] hover:text-[#FFFDF8] hover:border-[#35134F] group"
             >
-              <span className="block h-[1.5px] w-5 bg-current transition-all" />
-              <span className="block h-[1.5px] w-5 bg-current transition-all" />
-              <span className="block h-[1.5px] w-5 bg-current transition-all" />
+              <span className="flex flex-col items-center justify-center gap-1">
+                <span className="block h-[1.5px] w-4 bg-current transition-all" />
+                <span className="block h-[1.5px] w-4 bg-current transition-all" />
+                <span className="block h-[1.5px] w-4 bg-current transition-all" />
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.18em]">
+                Menu
+              </span>
             </button>
           </div>
         </div>
+
+        {/* Always-Visible Mobile Navigation Strip */}
+        <nav
+          aria-label="Mobile Quick Navigation"
+          className="grid grid-cols-5 border-t border-[#C5A46D]/35 bg-[#F5EBDD] text-center text-[10px] font-medium uppercase tracking-[0.12em] text-[#21102F] sm:hidden"
+        >
+          <Link href="/" className="border-r border-[#C5A46D]/30 py-2.5 hover:bg-[#35134F] hover:text-[#FFFDF8]">
+            Home
+          </Link>
+          <Link href="/shop" className="border-r border-[#C5A46D]/30 py-2.5 hover:bg-[#35134F] hover:text-[#FFFDF8]">
+            Shop
+          </Link>
+          <Link href="/collections" className="border-r border-[#C5A46D]/30 py-2.5 hover:bg-[#35134F] hover:text-[#FFFDF8]">
+            Collections
+          </Link>
+          <Link href="/orders" className="border-r border-[#C5A46D]/30 py-2.5 hover:bg-[#35134F] hover:text-[#FFFDF8]">
+            Orders
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="py-2.5 font-semibold text-[#35134F] hover:bg-[#35134F] hover:text-[#FFFDF8]"
+          >
+            All Menu
+          </button>
+        </nav>
 
         {/* Inline Search Drawer */}
         {searchOpen && (
