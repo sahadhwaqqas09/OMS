@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { envConfig } from "@/lib/env";
 
@@ -61,7 +62,10 @@ export function getSessionSigningSecret(): string {
     return sha256Hex(process.env.SUPABASE_SERVICE_ROLE_KEY || "ephemeral-prod-unset");
   }
   if (!devFallbackSecret) {
-    const devDir = path.join(process.cwd(), ".dev-data");
+    const devDir =
+      process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+        ? path.join(os.tmpdir(), "oms-dev-data")
+        : path.join(process.cwd(), ".dev-data");
     const secretFile = path.join(devDir, ".session-secret");
     try {
       if (fs.existsSync(secretFile)) {

@@ -64,11 +64,21 @@ export async function POST(
         imageUrl = pub.publicUrl;
       } else {
         // Safe Development Mode local disk storage (never stored inside JSON/DB)
-        const uploadDir = path.join(process.cwd(), "public", "uploads");
-        fs.mkdirSync(uploadDir, { recursive: true });
-        fs.writeFileSync(path.join(uploadDir, fileName), buffer);
-        imageUrl = `/uploads/${fileName}`;
-        storagePath = `uploads/${fileName}`;
+        try {
+          const uploadDir = path.join(process.cwd(), "public", "uploads");
+          fs.mkdirSync(uploadDir, { recursive: true });
+          fs.writeFileSync(path.join(uploadDir, fileName), buffer);
+          imageUrl = `/uploads/${fileName}`;
+          storagePath = `uploads/${fileName}`;
+        } catch {
+          return NextResponse.json(
+            {
+              error:
+                "Supabase Storage is not configured and local filesystem is read-only. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your environment variables.",
+            },
+            { status: 503 }
+          );
+        }
       }
 
       const imageRecord = await addProductImage({

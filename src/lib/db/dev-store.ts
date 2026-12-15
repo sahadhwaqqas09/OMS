@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import type {
@@ -84,8 +85,13 @@ export interface DevStoreData {
   newsletterSubscribers: Array<{ id: string; email: string; created_at: string }>;
 }
 
-const DATA_DIR = path.join(process.cwd(), ".dev-data");
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), "oms-dev-data")
+  : path.join(process.cwd(), ".dev-data");
 const DATA_FILE = path.join(DATA_DIR, "store.json");
+
+let memoryStore: DevStoreData | null = null;
 
 function createInitialData(): DevStoreData {
   const now = new Date().toISOString();
@@ -463,21 +469,37 @@ function createInitialData(): DevStoreData {
 }
 
 export function readDevStore(): DevStoreData {
+  if (memoryStore && IS_SERVERLESS) {
+    return memoryStore;
+  }
   try {
     if (!fs.existsSync(DATA_FILE)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-      const initial = createInitialData();
-      fs.writeFileSync(DATA_FILE, JSON.stringify(initial, null, 2), "utf8");
+      const initial = memoryStore ?? createInitialData();
+      memoryStore = initial;
+      try {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+        fs.writeFileSync(DATA_FILE, JSON.stringify(initial, null, 2), "utf8");
+      } catch {
+        // Ignore write errors on read-only serverless filesystems; memoryStore holds state
+      }
       return initial;
     }
     const raw = fs.readFileSync(DATA_FILE, "utf8");
-    return JSON.parse(raw) as DevStoreData;
+    const parsed = JSON.parse(raw) as DevStoreData;
+    memoryStore = parsed;
+    return parsed;
   } catch {
-    return createInitialData();
+    if (!memoryStore) memoryStore = createInitialData();
+    return memoryStore;
   }
 }
 
 export function writeDevStore(data: DevStoreData): void {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
+  memoryStore = data;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
+  } catch {
+    // Ignore write errors on read-only serverless filesystems
+  }
 }
