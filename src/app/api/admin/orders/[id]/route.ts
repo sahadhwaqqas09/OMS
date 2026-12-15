@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getOrderById, updateOrderAdmin, writeAuditLog } from "@/lib/db";
+import { deleteOrderById, getOrderById, updateOrderAdmin, writeAuditLog } from "@/lib/db";
 import { withAdminAuth } from "@/lib/security/admin-route";
 import type { DeliveryStatus, OrderStatus, PaymentStatus } from "@/lib/types";
 
@@ -78,5 +78,28 @@ export async function PATCH(
         { status: 400 }
       );
     }
+  });
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  return withAdminAuth(async (session) => {
+    const { id } = await context.params;
+    const existing = await getOrderById(id);
+    if (!existing) {
+      return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    }
+    await deleteOrderById(id);
+    await writeAuditLog({
+      actor_type: "admin",
+      actor_id: session.userId,
+      actor_email: session.email,
+      action: "ORDER_DELETED",
+      resource_type: "order",
+      resource_id: existing.order_number,
+    });
+    return NextResponse.json({ deleted: true });
   });
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ProductCard } from "./ProductCard";
+import { ProductCarouselGrid } from "./ProductCarouselGrid";
 import { FRAGRANCE_FAMILIES, type Product } from "@/lib/types";
 
 interface ShopCatalogClientProps {
@@ -276,10 +276,8 @@ export function ShopCatalogClient({ initialProducts, initialFilters }: ShopCatal
           </button>
         </div>
       ) : (
-        <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+        <div className="mt-10">
+          <ProductCarouselGrid products={filteredProducts} perSlide={4} />
         </div>
       )}
     </div>

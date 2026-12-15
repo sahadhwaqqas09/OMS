@@ -52,14 +52,16 @@ export default function AdminOrderDetailPage({
     }
   };
 
-  const handleQuickStage = async (stage: "placed" | "dispatched" | "delivered") => {
+  const handleQuickStage = async (stage: "placed" | "dispatched" | "delivered" | "cancelled") => {
     setMsg(null);
     const payload =
       stage === "placed"
         ? { delivery_status: "Order Placed" as DeliveryStatus, order_status: "Processing" as OrderStatus }
         : stage === "dispatched"
           ? { delivery_status: "Shipped" as DeliveryStatus, order_status: "Shipped" as OrderStatus }
-          : { delivery_status: "Delivered" as DeliveryStatus, order_status: "Delivered" as OrderStatus };
+          : stage === "delivered"
+            ? { delivery_status: "Delivered" as DeliveryStatus, order_status: "Delivered" as OrderStatus }
+            : { delivery_status: "Cancelled" as DeliveryStatus, order_status: "Cancelled" as OrderStatus };
     const res = await fetch(`/api/admin/orders/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -76,9 +78,11 @@ export default function AdminOrderDetailPage({
   const currentStage =
     order.delivery_status === "Delivered"
       ? "delivered"
-      : order.delivery_status === "Shipped" || order.delivery_status === "Out for Delivery"
-        ? "dispatched"
-        : "placed";
+      : order.delivery_status === "Cancelled"
+        ? "cancelled"
+        : order.delivery_status === "Shipped" || order.delivery_status === "Out for Delivery"
+          ? "dispatched"
+          : "placed";
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -140,6 +144,17 @@ export default function AdminOrderDetailPage({
             }`}
           >
             Delivered
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickStage("cancelled")}
+            className={`border px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] ${
+              currentStage === "cancelled"
+                ? "border-[#8A2C2C] bg-[#8A2C2C] text-[#FFFDF8]"
+                : "border-[#8A2C2C]/60 bg-[#FFFDF8] text-[#8A2C2C]"
+            }`}
+          >
+            Cancelled
           </button>
         </div>
       </div>

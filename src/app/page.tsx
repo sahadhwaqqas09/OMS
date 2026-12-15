@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { NewsletterSection } from "@/components/NewsletterSection";
-import { ProductCard } from "@/components/ProductCard";
+import { ProductCarouselGrid } from "@/components/ProductCarouselGrid";
 import { SignatureScentFinder } from "@/components/SignatureScentFinder";
 import { getPublicStoreSettings, listProducts } from "@/lib/db";
 import { FRAGRANCE_FAMILIES } from "@/lib/types";
@@ -27,10 +27,10 @@ export default async function HomePage() {
     getPublicStoreSettings(),
   ]);
 
-  const featuredProducts = products.filter((p) => p.is_featured).slice(0, 4);
+  const featuredProducts = products.filter((p) => p.is_featured);
   const signatureSelection = products.slice(0, 3);
-  const bestSellers = products.filter((p) => p.is_best_seller).slice(0, 4);
-  const newArrivals = products.filter((p) => p.is_new_arrival).slice(0, 4);
+  const bestSellers = products.filter((p) => p.is_best_seller);
+  const newArrivals = products.filter((p) => p.is_new_arrival);
 
   return (
     <div className="min-h-screen bg-[#FFFDF8] text-[#211C24]">
@@ -135,10 +135,8 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
+          <div className="mt-10">
+            <ProductCarouselGrid products={featuredProducts.length > 0 ? featuredProducts : products} perSlide={4} />
           </div>
         </section>
 
@@ -229,10 +227,8 @@ export default async function HomePage() {
               Shop All Best Sellers
             </Link>
           </div>
-          <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {bestSellers.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
+          <div className="mt-10">
+            <ProductCarouselGrid products={bestSellers} perSlide={4} />
           </div>
         </section>
 
@@ -255,10 +251,8 @@ export default async function HomePage() {
                 Explore New Arrivals
               </Link>
             </div>
-            <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {newArrivals.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+            <div className="mt-10">
+              <ProductCarouselGrid products={newArrivals} perSlide={4} />
             </div>
           </div>
         </section>

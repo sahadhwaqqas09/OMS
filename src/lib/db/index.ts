@@ -1937,6 +1937,64 @@ export async function updateOrderAdmin(
   return getOrderById(orderId);
 }
 
+export async function deleteOrderById(orderId: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) {
+    const store = readDevStore();
+    const prev = store.orders.length;
+    store.orders = store.orders.filter((o) => o.id !== orderId);
+    if (store.orders.length === prev) return false;
+    store.orderItems = store.orderItems.filter((i) => i.order_id !== orderId);
+    store.payments = store.payments.filter((p) => p.order_id !== orderId);
+    store.shipments = store.shipments.filter((s) => s.order_id !== orderId);
+    store.receiptDeliveries = store.receiptDeliveries.filter((r) => r.order_id !== orderId);
+    writeDevStore(store);
+    return true;
+  }
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase.from("orders").delete().eq("id", orderId);
+  if (error) throw new Error(error.message);
+  return true;
+}
+
+export async function deleteOrdersByDate(params: {
+  dateFrom?: string;
+  dateTo?: string;
+}): Promise<number> {
+  const fromTs = params.dateFrom ? new Date(`${params.dateFrom}T00:00:00.000Z`).getTime() : null;
+  const toTs = params.dateTo ? new Date(`${params.dateTo}T23:59:59.999Z`).getTime() : null;
+
+  if (!isSupabaseConfigured()) {
+    const store = readDevStore();
+    const toDelete = new Set<string>();
+    for (const o of store.orders) {
+      const t = new Date(o.created_at).getTime();
+      if (fromTs !== null && t < fromTs) continue;
+      if (toTs !== null && t > toTs) continue;
+      toDelete.add(o.id);
+    }
+    if (toDelete.size === 0) return 0;
+    store.orders = store.orders.filter((o) => !toDelete.has(o.id));
+    store.orderItems = store.orderItems.filter((i) => !toDelete.has(i.order_id));
+    store.payments = store.payments.filter((p) => !toDelete.has(p.order_id));
+    store.shipments = store.shipments.filter((s) => !toDelete.has(s.order_id));
+    store.receiptDeliveries = store.receiptDeliveries.filter((r) => !toDelete.has(r.order_id));
+    writeDevStore(store);
+    return toDelete.size;
+  }
+
+  const supabase = getSupabaseAdmin();
+  let query = supabase.from("orders").delete({ count: "exact" });
+  if (params.dateFrom) {
+    query = query.gte("created_at", `${params.dateFrom}T00:00:00.000Z`);
+  }
+  if (params.dateTo) {
+    query = query.lte("created_at", `${params.dateTo}T23:59:59.999Z`);
+  }
+  const { count, error } = await query;
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
 export async function updateShipmentRecord(
   orderId: string,
   patch: Partial<ShipmentRecord> & { delhivery_response?: unknown }

@@ -69,24 +69,24 @@ export function ProductCard({ product }: { product: Product }) {
       </Link>
 
       {/* Details */}
-      <div className="flex flex-1 flex-col justify-between p-5">
+      <div className="flex flex-1 flex-col justify-between p-3 sm:p-5">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.24em] text-[#5C5363]">{product.brand}</p>
-          <Link href={`/products/${product.slug}`} className="mt-1.5 block">
-            <h3 className="font-serif-editorial text-2xl font-medium text-[#21102F] transition-colors group-hover:text-[#35134F]">
+          <p className="hidden sm:block text-[10px] uppercase tracking-[0.24em] text-[#5C5363]">{product.brand}</p>
+          <Link href={`/products/${product.slug}`} className="mt-1 sm:mt-1.5 block">
+            <h3 className="font-serif-editorial text-lg sm:text-2xl font-medium leading-tight text-[#21102F] transition-colors group-hover:text-[#35134F]">
               {product.name}
             </h3>
           </Link>
-          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#5C5363]">
+          <p className="mt-1.5 sm:mt-2 line-clamp-2 text-[11px] sm:text-xs leading-relaxed text-[#5C5363]">
             {product.short_description}
           </p>
 
           {/* Volume Selector */}
-          <div className="mt-4">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-[#5C5363]">
+          <div className="mt-3 sm:mt-4">
+            <p className="hidden sm:block text-[10px] uppercase tracking-[0.2em] text-[#5C5363]">
               Select Volume
             </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-1.5 sm:mt-2 flex flex-wrap gap-1 sm:gap-1.5">
               {product.volumes.map((vol) => {
                 const volAvailable = vol.is_available && vol.stock_quantity > 0;
                 const isSelected = selectedVol?.id === vol.id;
@@ -95,7 +95,7 @@ export function ProductCard({ product }: { product: Product }) {
                     key={vol.id}
                     type="button"
                     onClick={() => setSelectedVolId(vol.id)}
-                    className={`border px-2.5 py-1.5 text-xs tracking-wider transition-colors ${
+                    className={`border px-2 py-1 sm:px-2.5 sm:py-1.5 text-[10px] sm:text-xs tracking-wider transition-colors ${
                       isSelected
                         ? "border-[#35134F] bg-[#35134F] text-[#FFFDF8]"
                         : volAvailable
@@ -112,13 +112,13 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
 
         {/* Price, Stock & Actions */}
-        <div className="mt-5 border-t border-[#C5A46D]/30 pt-4">
-          <div className="flex items-baseline justify-between">
-            <span className="font-serif-editorial text-2xl font-semibold text-[#21102F]">
+        <div className="mt-3 sm:mt-5 border-t border-[#C5A46D]/30 pt-3 sm:pt-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
+            <span className="font-serif-editorial text-lg sm:text-2xl font-semibold text-[#21102F]">
               {selectedVol ? `₹${Number(selectedVol.price_inr).toLocaleString("en-IN")}` : "—"}
             </span>
             <span
-              className={`text-[10px] uppercase tracking-[0.18em] ${
+              className={`text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.18em] ${
                 inStock ? "text-[#35134F]" : "text-[#8A2C2C]"
               }`}
             >
@@ -129,17 +129,17 @@ export function ProductCard({ product }: { product: Product }) {
           </div>
 
           {feedback && (
-            <p className="mt-2 border border-[#C5A46D] bg-[#F5EBDD] px-2.5 py-1.5 text-[11px] text-[#21102F]">
+            <p className="mt-2 border border-[#C5A46D] bg-[#F5EBDD] px-2 py-1 text-[10px] sm:text-[11px] text-[#21102F]">
               {feedback}
             </p>
           )}
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-2.5 sm:mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
             <button
               type="button"
               disabled={!inStock || busyAction !== null}
               onClick={() => handleAdd(false)}
-              className="border border-[#35134F] bg-[#FFFDF8] px-3 py-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[#35134F] transition-colors hover:bg-[#35134F] hover:text-[#FFFDF8] disabled:cursor-not-allowed disabled:opacity-45"
+              className="border border-[#35134F] bg-[#FFFDF8] px-2 py-2 sm:px-3 sm:py-2.5 text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#35134F] transition-colors hover:bg-[#35134F] hover:text-[#FFFDF8] disabled:cursor-not-allowed disabled:opacity-45"
             >
               {busyAction === "bag" ? "Adding..." : "Add to Bag"}
             </button>
@@ -147,7 +147,7 @@ export function ProductCard({ product }: { product: Product }) {
               type="button"
               disabled={!inStock || busyAction !== null}
               onClick={() => handleAdd(true)}
-              className="border border-[#35134F] bg-[#35134F] px-3 py-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[#FFFDF8] transition-colors hover:bg-[#21102F] disabled:cursor-not-allowed disabled:opacity-45"
+              className="border border-[#35134F] bg-[#35134F] px-2 py-2 sm:px-3 sm:py-2.5 text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#FFFDF8] transition-colors hover:bg-[#21102F] disabled:cursor-not-allowed disabled:opacity-45"
             >
               {busyAction === "buy" ? "Wait..." : "Buy Now"}
             </button>
