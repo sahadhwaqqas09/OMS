@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { useCart } from "@/components/CartProvider";
+import { CouponPanel } from "@/components/CouponPanel";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 
@@ -446,6 +447,8 @@ export default function CheckoutPage() {
                     </li>
                   ))}
                 </ul>
+
+                <CouponPanel />
 
                 <dl className="mt-5 space-y-2.5 border-t border-[#C5A46D]/40 pt-4 text-sm">
                   <div className="flex justify-between">
